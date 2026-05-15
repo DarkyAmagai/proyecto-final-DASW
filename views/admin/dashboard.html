@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestión del Sistema - Sistema de Evaluación Docente</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="py-2 mb-4">
+    <div class="container d-flex align-items-center justify-content-between">
+      <div class="d-flex align-items-center gap-2">
+        <div class="brand-icon"><i class="bi bi-mortarboard"></i></div>
+        <div><h2 class="h5 fw-bold mb-0">Evaluación Docente</h2><small class="text-secondary">Administración</small></div>
+      </div>
+      <div class="d-flex align-items-center gap-3">
+        <span id="profileRole" class="role-pill"></span>
+        <button id="logoutBtn" class="btn btn-outline-dark btn-sm"><i class="bi bi-box-arrow-right"></i></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <h1 class="h3 fw-bold mb-4">Panel de Administración</h1>
+    
+    <div id="metricsRow" class="row g-3 mb-4"></div>
+
+    <div class="seg-tabs mb-4">
+      <button class="seg-tab active" data-tab="usuarios">Usuarios</button>
+      <button class="seg-tab" data-tab="cursos">Cursos</button>
+      <button class="seg-tab" data-tab="resumen">Resumen</button>
+    </div>
+
+    <div id="tabContent"></div>
+  </main>
+
+  <div class="modal fade" id="userModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <form id="userForm">
+          <div class="modal-header"><h5 class="modal-title" id="userModalTitle"></h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+          <div class="modal-body">
+            <input type="hidden" id="userIdInput">
+            <div class="mb-3"><label class="form-label">Nombre</label><input id="userNameInput" class="form-control" required></div>
+            <div class="mb-3"><label class="form-label">Matrícula</label><input id="userMatriculaInput" class="form-control"></div>
+            <div class="mb-3"><label class="form-label">Correo</label><input id="userEmailInput" type="email" class="form-control" required></div>
+            <div class="mb-3"><label class="form-label">Rol</label><select id="userRoleInput" class="form-select"><option value="alumno">Alumno</option><option value="profesor">Profesor</option><option value="encargado">Encargado</option><option value="administrador">Administrador</option></select></div>
+            <div class="mb-3"><label class="form-label">Departamento</label><input id="userDepartmentInput" class="form-control"></div>
+            <div class="mb-3"><label class="form-label">Contraseña</label><input id="userPasswordInput" type="password" class="form-control" placeholder="Mínimo 6 caracteres"></div>
+          </div>
+          <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button><button type="submit" class="btn btn-dark">Guardar</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="courseModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <form id="courseForm">
+          <div class="modal-header"><h5 class="modal-title" id="courseModalTitle"></h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+          <div class="modal-body">
+            <input type="hidden" id="courseIdInput">
+            <div class="mb-3"><label class="form-label">Código</label><input id="courseCodeInput" class="form-control" required></div>
+            <div class="mb-3"><label class="form-label">Nombre</label><input id="courseNameInput" class="form-control" required></div>
+            <div class="mb-3"><label class="form-label">Facultad</label><input id="courseFacultyInput" class="form-control" required></div>
+            <div class="mb-3"><label class="form-label">Profesor</label><select id="courseTeacherInput" class="form-select" required></select></div>
+          </div>
+          <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button><button type="submit" class="btn btn-dark">Guardar</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/common.js"></script>
+  <script>
+    if (checkAuth(['administrador'])) {
+      let currentTab = "usuarios";
+      let userModal, courseModal;
+
+      async function render() {
+        const data = await api("/api/dashboard/me");
+        
+        const metricsRow = document.getElementById("metricsRow");
+        metricsRow.innerHTML = `
+          <div class="col-md-3"><div class="metric-card"><h6>Usuarios</h6><div class="fs-2 fw-bold">${data.totalUsers}</div></div></div>
+          <div class="col-md-3"><div class="metric-card"><h6>Profesores</h6><div class="fs-2 fw-bold">${data.totalTeachers}</div></div></div>
+          <div class="col-md-3"><div class="metric-card"><h6>Cursos</h6><div class="fs-2 fw-bold">${data.totalCourses}</div></div></div>
+          <div class="col-md-3"><div class="metric-card"><h6>Evals</h6><div class="fs-2 fw-bold">${data.totalEvaluations}</div></div></div>
+        `;
+
+        const content = document.getElementById("tabContent");
+        if (currentTab === "usuarios") {
+          const uData = await api("/api/users?limit=100");
+          content.innerHTML = `
+            <div class="card card-soft">
+              <div class="card-body">
+                <div class="d-flex justify-content-between mb-4">
+                  <h5 class="fw-bold">Gestión de Usuarios</h5>
+                  <button class="btn btn-dark btn-sm" onclick="openUserModal('create')">Nuevo Usuario</button>
+                </div>
+                <div class="table-responsive">
+                  <table class="table align-middle">
+                    <thead><tr><th>Nombre</th><th>Email</th><th>Rol</th><th class="text-end">Acciones</th></tr></thead>
+                    <tbody>${uData.users.map(u => `<tr>
+                      <td><div class="fw-bold">${esc(u.name)}</div><small class="text-secondary">${esc(u.matricula)}</small></td>
+                      <td>${esc(u.email)}</td>
+                      <td><span class="role-pill ${roleClass(u.role)}">${u.role}</span></td>
+                      <td class="text-end">
+                        <button class="btn btn-link text-dark" onclick="openUserModal('edit', '${u._id}')"><i class="bi bi-pencil"></i></button>
+                        <button class="btn btn-link text-danger" onclick="deleteUser('${u._id}')"><i class="bi bi-trash"></i></button>
+                      </td>
+                    </tr>`).join("")}</tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          `;
+        } else if (currentTab === "cursos") {
+          const cData = await api("/api/courses?limit=100");
+          content.innerHTML = `
+            <div class="card card-soft">
+              <div class="card-body">
+                <div class="d-flex justify-content-between mb-4">
+                  <h5 class="fw-bold">Gestión de Cursos</h5>
+                  <button class="btn btn-dark btn-sm" onclick="openCourseModal('create')">Nuevo Curso</button>
+                </div>
+                <div class="table-responsive">
+                  <table class="table align-middle">
+                    <thead><tr><th>Código</th><th>Nombre</th><th>Profesor</th><th class="text-end">Acciones</th></tr></thead>
+                    <tbody>${cData.courses.map(c => `<tr>
+                      <td><code>${esc(c.code)}</code></td>
+                      <td>${esc(c.name)}</td>
+                      <td>${esc(c.teacher?.name)}</td>
+                      <td class="text-end">
+                        <button class="btn btn-link text-dark" onclick="openCourseModal('edit', '${c._id}')"><i class="bi bi-pencil"></i></button>
+                        <button class="btn btn-link text-danger" onclick="deleteCourse('${c._id}')"><i class="bi bi-trash"></i></button>
+                      </td>
+                    </tr>`).join("")}</tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          `;
+        } else {
+          const act = data.activity || {};
+          const dist = data.distribution || {};
+          const top = data.topTeachers || [];
+          content.innerHTML = `
+            <div class="row g-4">
+              <div class="col-md-6">
+                <div class="card card-soft h-100">
+                  <div class="card-body">
+                    <h5 class="fw-bold mb-3">Distribución de Usuarios</h5>
+                    <div class="d-grid gap-2">
+                      <div class="d-flex justify-content-between"><span>Administradores</span><span class="fw-bold text-danger">${dist.administradores || 0}</span></div>
+                      <div class="d-flex justify-content-between"><span>Encargados</span><span class="fw-bold text-warning">${dist.encargados || 0}</span></div>
+                      <div class="d-flex justify-content-between"><span>Profesores</span><span class="fw-bold text-primary">${dist.profesores || 0}</span></div>
+                      <div class="d-flex justify-content-between"><span>Alumnos</span><span class="fw-bold text-success">${dist.alumnos || 0}</span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="card card-soft h-100">
+                  <div class="card-body">
+                    <h5 class="fw-bold mb-3">Actividad del Sistema</h5>
+                    <div class="d-grid gap-2">
+                      <div class="d-flex justify-content-between"><span>Evaluaciones hoy</span><span class="fw-bold">${act.evaluationsToday || 0}</span></div>
+                      <div class="d-flex justify-content-between"><span>Promedio Global</span><span class="fw-bold text-primary">★ ${act.systemAverage || "0.00"}</span></div>
+                      <div class="d-flex justify-content-between"><span>Última evaluación</span><span class="text-secondary small">${act.latestEvaluationDate ? dateFmt(act.latestEvaluationDate) : "N/A"}</span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-12">
+                <div class="card card-soft">
+                  <div class="card-body">
+                    <h5 class="fw-bold mb-3">Top 5 Profesores Mejor Calificados</h5>
+                    <div class="table-responsive">
+                      <table class="table align-middle mb-0">
+                        <thead class="small text-muted"><tr><th>Profesor</th><th>Evaluaciones</th><th>Promedio</th></tr></thead>
+                        <tbody>
+                          ${top.map(t => `
+                            <tr>
+                              <td>${esc(t.teacherName)}</td>
+                              <td>${t.total}</td>
+                              <td><span class="star">★</span> ${t.average}</td>
+                            </tr>
+                          `).join("") || '<tr><td colspan="3" class="text-center small py-3">Sin datos.</td></tr>'}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      window.openUserModal = async (mode, id) => {
+        document.getElementById("userModalTitle").textContent = mode === 'create' ? 'Nuevo Usuario' : 'Editar Usuario';
+        document.getElementById("userIdInput").value = id || '';
+        document.getElementById("userPasswordInput").placeholder = mode === 'create' ? 'Contraseña requerida' : 'Opcional (cambiar)';
+        
+        if (id) {
+          const u = await api(`/api/users/${id}`);
+          document.getElementById("userNameInput").value = u.name;
+          document.getElementById("userEmailInput").value = u.email;
+          document.getElementById("userRoleInput").value = u.role;
+          document.getElementById("userMatriculaInput").value = u.matricula;
+          document.getElementById("userDepartmentInput").value = u.department;
+        } else {
+          document.getElementById("userForm").reset();
+        }
+        userModal.show();
+      };
+
+      window.openCourseModal = async (mode, id) => {
+        document.getElementById("courseModalTitle").textContent = mode === 'create' ? 'Nuevo Curso' : 'Editar Curso';
+        document.getElementById("courseIdInput").value = id || '';
+        
+        const { users } = await api("/api/users?role=profesor&limit=100");
+        const select = document.getElementById("courseTeacherInput");
+        select.innerHTML = users.map(u => `<option value="${u._id}">${esc(u.name)}</option>`).join("");
+
+        if (id) {
+          const c = await api(`/api/courses/${id}`);
+          document.getElementById("courseCodeInput").value = c.code;
+          document.getElementById("courseNameInput").value = c.name;
+          document.getElementById("courseFacultyInput").value = c.faculty;
+          select.value = c.teacher?._id || '';
+        } else {
+          document.getElementById("courseForm").reset();
+        }
+        courseModal.show();
+      };
+
+      window.deleteUser = async (id) => { if(confirm('¿Eliminar?')) { await api(`/api/users/${id}`, {method:'DELETE'}); render(); } };
+      window.deleteCourse = async (id) => { if(confirm('¿Eliminar?')) { await api(`/api/courses/${id}`, {method:'DELETE'}); render(); } };
+
+      document.getElementById("userForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const id = document.getElementById("userIdInput").value;
+        const payload = {
+          name: document.getElementById("userNameInput").value,
+          email: document.getElementById("userEmailInput").value,
+          role: document.getElementById("userRoleInput").value,
+          matricula: document.getElementById("userMatriculaInput").value,
+          department: document.getElementById("userDepartmentInput").value
+        };
+        const pass = document.getElementById("userPasswordInput").value;
+        if (pass) payload.password = pass;
+        try {
+          await api(id ? `/api/users/${id}` : "/api/users", { method: id ? 'PUT' : 'POST', body: JSON.stringify(payload) });
+          userModal.hide(); render();
+        } catch (err) { alert(err.message); }
+      });
+
+      document.getElementById("courseForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const id = document.getElementById("courseIdInput").value;
+        const payload = {
+          code: document.getElementById("courseCodeInput").value,
+          name: document.getElementById("courseNameInput").value,
+          faculty: document.getElementById("courseFacultyInput").value,
+          teacher: document.getElementById("courseTeacherInput").value
+        };
+        try {
+          await api(id ? `/api/courses/${id}` : "/api/courses", { method: id ? 'PUT' : 'POST', body: JSON.stringify(payload) });
+          courseModal.hide(); render();
+        } catch (err) { alert(err.message); }
+      });
+
+      document.querySelectorAll(".seg-tab").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelector(".seg-tab.active").classList.remove("active");
+          btn.classList.add("active");
+          currentTab = btn.dataset.tab;
+          render();
+        });
+      });
+
+      document.addEventListener("DOMContentLoaded", () => {
+        userModal = new bootstrap.Modal(document.getElementById("userModal"));
+        courseModal = new bootstrap.Modal(document.getElementById("courseModal"));
+        render();
+      });
+    }
+  </script>
+</body>
+</html>

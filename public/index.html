@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <script>
+        const user = JSON.parse(localStorage.getItem("user") || "null");
+        console.log("Redirect check:", { user });
+        if (!user) {
+            console.log("No user found, redirecting to login");
+            window.location.href = "/login.html";
+        } else {
+            const routes = {
+                alumno: "/alumno/dashboard.html",
+                profesor: "/profesor/dashboard.html",
+                encargado: "/encargado/dashboard.html",
+                administrador: "/admin/dashboard.html"
+            };
+            const target = routes[user.role];
+            console.log("Role:", user.role, "Target:", target);
+            if (target) {
+                window.location.href = target;
+            } else {
+                console.log("Invalid role, redirecting to login");
+                window.location.href = "/login.html";
+            }
+        }
+    </script>
+</head>
+<body></body>
+</html>

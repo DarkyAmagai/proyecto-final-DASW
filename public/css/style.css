@@ -1,0 +1,197 @@
+:root {
+    --brand: #2563eb;
+    --brand-hover: #1d4ed8;
+    --bg: #f8fafc;
+    --text: #0f172a;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --white: #ffffff;
+}
+
+body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, sans-serif;
+    line-height: 1.5;
+}
+
+header {
+    background: var(--white);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+}
+
+.auth-shell {
+    max-width: 400px;
+    width: 100%;
+}
+
+.top-logo {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: var(--brand);
+    color: var(--white);
+    display: grid;
+    place-items: center;
+    margin: 0 auto 1.5rem;
+    font-size: 24px;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+}
+
+.brand-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--brand);
+    color: var(--white);
+    display: grid;
+    place-items: center;
+    font-size: 16px;
+}
+
+.card-soft {
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--white);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+
+.metric-card {
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--white);
+    padding: 1.5rem;
+    height: 100%;
+    transition: transform 0.2s;
+}
+
+.metric-card:hover {
+    transform: translateY(-2px);
+}
+
+.seg-tabs {
+    background: #f1f5f9;
+    border-radius: 12px;
+    padding: 4px;
+    display: flex;
+    gap: 4px;
+}
+
+.seg-tab {
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    flex: 1;
+    padding: 8px;
+    font-weight: 500;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    transition: all 0.2s;
+    text-decoration: none;
+    text-align: center;
+}
+
+.seg-tab.active {
+    background: var(--white);
+    color: var(--brand);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+.role-pill {
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: capitalize;
+    display: inline-block;
+}
+
+.role-alumno { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+.role-profesor { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
+.role-encargado { background: #faf5ff; color: #5b21b6; border: 1px solid #e9d5ff; }
+.role-administrador { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+
+.course-item {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--white);
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+    transition: border-color 0.2s;
+}
+
+.course-item.clickable:hover {
+    border-color: var(--brand);
+    cursor: pointer;
+}
+
+.question-item {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: #fcfdfe;
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+}
+
+.rating-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 0.75rem;
+}
+
+.rating-btn {
+    cursor: pointer;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.2s;
+    background: var(--white);
+}
+
+.rating-btn:hover {
+    border-color: var(--brand);
+    background: #f0f7ff;
+}
+
+.rating-btn input {
+    margin: 0;
+}
+
+.star { color: #eab308; }
+
+.btn-dark {
+    background: #0f172a;
+    border: 0;
+    padding: 10px 20px;
+    border-radius: 10px;
+    font-weight: 500;
+}
+
+.btn-dark:hover { background: #1e293b; }
+
+.progress {
+    height: 8px;
+    border-radius: 4px;
+    background: #e2e8f0;
+    overflow: hidden;
+}
+
+.progress-bar { background: var(--brand); }
+
+.clickable { cursor: pointer; }
+
+footer {
+    border-top: 1px solid var(--border);
+    padding: 1.5rem 0;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    text-align: center;
+}
+
+.hide { display: none !important; }

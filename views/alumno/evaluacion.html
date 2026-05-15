@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Evaluación - Sistema de Evaluación Docente</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="py-2 mb-4">
+    <div class="container d-flex align-items-center justify-content-between">
+      <div class="d-flex align-items-center gap-2">
+        <div class="brand-icon"><i class="bi bi-mortarboard"></i></div>
+        <div><h2 class="h5 fw-bold mb-0">Evaluación Docente</h2><small class="text-secondary">Alumno</small></div>
+      </div>
+      <div class="d-flex align-items-center gap-3">
+        <div class="text-end d-none d-md-block">
+          <div id="profileName" class="fw-semibold"></div>
+          <div id="profileCode" class="text-secondary small"></div>
+        </div>
+        <span id="profileRole" class="role-pill"></span>
+        <button id="logoutBtn" class="btn btn-outline-dark btn-sm"><i class="bi bi-box-arrow-right"></i></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container mb-5">
+    <a href="/alumno/dashboard.html" class="btn btn-outline-secondary btn-sm mb-4"><i class="bi bi-arrow-left me-1"></i>Volver</a>
+    
+    <div id="formMount"></div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script>
+    if (checkAuth(['alumno'])) {
+      const urlParams = new URLSearchParams(window.location.search);
+      const courseId = urlParams.get('id');
+      const QUESTIONS = [
+        "El profesor domina los contenidos de la materia",
+        "El profesor explica con claridad los temas",
+        "El profesor fomenta la participación en clase",
+        "El profesor es puntual y respeta el horario de clase",
+        "El profesor resuelve dudas de manera efectiva",
+        "El profesor utiliza recursos didácticos apropiados",
+        "El profesor muestra disposición para ayudar",
+        "La evaluación del curso es justa y transparente"
+      ];
+
+      async function render() {
+        if (!courseId) return window.location.href = "/alumno/dashboard.html";
+        
+        try {
+          const [course, evalsData] = await Promise.all([
+            api(`/api/courses/${courseId}`),
+            api("/api/evaluations?limit=100")
+          ]);
+          
+          const existing = evalsData.evaluations.find(e => String(e.course?._id || e.course) === courseId);
+          const isReadOnly = !!existing;
+
+          const mount = document.getElementById("formMount");
+          mount.innerHTML = `
+            <div class="card card-soft">
+              <div class="card-body p-4">
+                <h2 class="h4 fw-bold mb-1">${isReadOnly ? "Resumen de Evaluación" : "Formulario de Evaluación"}</h2>
+                <p class="text-secondary mb-4">${esc(course.name)} (${esc(course.code)}) — Prof. ${esc(course.teacher?.name)}</p>
+                
+                <form id="evaluationForm">
+                  ${QUESTIONS.map((q, i) => `
+                    <div class="question-item">
+                      <div class="fw-semibold mb-3">${i + 1}. ${esc(q)}</div>
+                      <div class="rating-grid">
+                        ${[1,2,3,4,5].map(v => {
+                          const stars = "★".repeat(v);
+                          const labels = ["Muy Deficiente", "Deficiente", "Regular", "Bueno", "Excelente"];
+                          const checked = isReadOnly ? (existing.ratings[i] === v) : (v === 5);
+                          return `
+                            <label class="rating-btn ${isReadOnly && existing.ratings[i] !== v ? "opacity-50" : ""}">
+                              <input type="radio" name="q${i}" value="${v}" ${checked ? "checked" : ""} ${isReadOnly ? "disabled" : ""} required>
+                              <span class="small"><span class="star">${stars}</span> ${labels[v-1]}</span>
+                            </label>
+                          `;
+                        }).join("")}
+                      </div>
+                    </div>
+                  `).join("")}
+
+                  <div class="mb-4">
+                    <label class="form-label fw-semibold">Comentarios Adicionales</label>
+                    <textarea id="commentInput" class="form-control" rows="4" maxlength="700" ${isReadOnly ? "readonly" : ""} placeholder="Tu opinión es importante...">${isReadOnly ? esc(existing.comment) : ""}</textarea>
+                  </div>
+
+                  ${!isReadOnly ? `
+                    <div class="d-grid">
+                      <button type="submit" class="btn btn-dark btn-lg">Enviar Evaluación</button>
+                    </div>
+                  ` : ""}
+                </form>
+              </div>
+            </div>
+          `;
+
+          if (!isReadOnly) {
+            document.getElementById("evaluationForm").addEventListener("submit", async (e) => {
+              e.preventDefault();
+              const ratings = QUESTIONS.map((_, idx) => Number((new FormData(e.target)).get(`q${idx}`)));
+              const comment = document.getElementById("commentInput").value.trim();
+              try {
+                await api("/api/evaluations", { method: "POST", body: JSON.stringify({ courseId, ratings, comment }) });
+                window.location.href = "/alumno/dashboard.html";
+              } catch (err) { alert(err.message); }
+            });
+          }
+        } catch (err) {
+          alert(err.message);
+          window.location.href = "/alumno/dashboard.html";
+        }
+      }
+
+      render();
+    }
+  </script>
+</body>
+</html>

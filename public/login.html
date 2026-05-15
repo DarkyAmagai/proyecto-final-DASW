@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - Sistema de Evaluación Docente</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="bg-login d-flex align-items-center justify-content-center p-3">
+  <div class="auth-shell text-center">
+    <div class="top-logo"><i class="bi bi-mortarboard"></i></div>
+    <h1 class="h2 fw-bold mb-1">Sistema de Evaluación Docente</h1>
+    <p class="text-secondary mb-4">Ingresa tus credenciales para continuar</p>
+    <div class="card card-soft shadow-sm text-start">
+      <div class="card-body p-4">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <h2 class="h5 fw-semibold mb-0" id="authTitle">Iniciar Sesión</h2>
+          <button id="authToggle" class="btn btn-link btn-sm p-0">Crear cuenta</button>
+        </div>
+        <p class="text-secondary mb-3" id="authSubtitle">Accede a tu cuenta institucional</p>
+        <form id="authForm" class="row g-3">
+          <div id="fieldName" class="col-12 hide">
+            <label class="form-label fw-semibold">Nombre completo</label>
+            <input id="nameInput" type="text" class="form-control" placeholder="Juan Pérez">
+          </div>
+          <div id="fieldMatricula" class="col-md-12 hide">
+            <label class="form-label fw-semibold">Matrícula</label>
+            <input id="matriculaInput" type="text" class="form-control" placeholder="A00123456">
+          </div>
+          <div id="fieldDepartment" class="col-md-6 hide">
+            <label class="form-label fw-semibold">Departamento</label>
+            <input id="departmentInput" type="text" class="form-control" placeholder="Ingeniería">
+          </div>
+          <div id="fieldRole" class="col-12 hide">
+            <input id="roleInput" type="hidden" value="alumno">
+          </div>
+          <div class="col-12">
+            <label class="form-label fw-semibold">Correo Electrónico</label>
+            <input id="emailInput" type="email" class="form-control" placeholder="tu.email@edu.mx" required>
+          </div>
+          <div class="col-12">
+            <label class="form-label fw-semibold">Contraseña</label>
+            <input id="passwordInput" type="password" class="form-control" placeholder="********" minlength="6" required>
+          </div>
+          <div class="col-12 d-grid">
+            <button id="authSubmit" type="submit" class="btn btn-dark">Iniciar Sesión</button>
+          </div>
+        </form>
+        <div id="authError" class="alert alert-danger mt-3 py-2 px-3 hide mb-0"></div>
+        <div id="devMockLogins" class="mt-4 pt-3 border-top hide">
+          <p class="text-secondary small mb-2 fw-bold text-uppercase">Desarrollo: Acceso Rápido</p>
+          <div class="d-flex flex-wrap gap-2" id="mockButtons"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/common.js"></script>
+  <script>
+    let mode = "login";
+    const authToggle = document.getElementById("authToggle");
+    const authForm = document.getElementById("authForm");
+
+    async function initDev() {
+      try {
+        const users = await api("/api/dev/mock-users");
+        if (users && users.length) {
+          const container = document.getElementById("devMockLogins");
+          const btnBox = document.getElementById("mockButtons");
+          container.classList.remove("hide");
+          users.forEach(u => {
+            const btn = document.createElement("button");
+            btn.className = "btn btn-outline-primary btn-sm";
+            btn.style.fontSize = "11px";
+            btn.textContent = u.role.toUpperCase();
+            btn.onclick = () => {
+              document.getElementById("emailInput").value = u.email;
+              document.getElementById("passwordInput").value = u.pass;
+              authForm.dispatchEvent(new Event("submit"));
+            };
+            btnBox.appendChild(btn);
+          });
+        }
+      } catch (e) { }
+    }
+    initDev();
+
+    authToggle.addEventListener("click", () => {
+      mode = mode === "login" ? "register" : "login";
+      const isRegister = mode === "register";
+      document.getElementById("authTitle").textContent = isRegister ? "Crear Cuenta" : "Iniciar Sesión";
+      document.getElementById("authSubtitle").textContent = isRegister ? "Regístrate en la plataforma" : "Accede a tu cuenta";
+      document.getElementById("authSubmit").textContent = isRegister ? "Crear Cuenta" : "Iniciar Sesión";
+      authToggle.textContent = isRegister ? "Ya tengo cuenta" : "Crear cuenta";
+      
+      document.getElementById("fieldName").classList.toggle("hide", !isRegister);
+      document.getElementById("fieldRole").classList.toggle("hide", !isRegister);
+      document.getElementById("fieldMatricula").classList.toggle("hide", !isRegister);
+      document.getElementById("fieldDepartment").classList.toggle("hide", !isRegister);
+    });
+
+    authForm.addEventListener("input", () => {
+      document.getElementById("authError").classList.add("hide");
+    });
+
+    authForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        email: document.getElementById("emailInput").value.trim(),
+        password: document.getElementById("passwordInput").value
+      };
+      let endpoint = "/api/auth/login";
+      if (mode === "register") {
+        payload.name = document.getElementById("nameInput").value.trim();
+        payload.role = document.getElementById("roleInput").value;
+        payload.matricula = document.getElementById("matriculaInput").value.trim();
+        payload.department = document.getElementById("departmentInput").value.trim();
+        endpoint = "/api/auth/register";
+      }
+      try {
+        const data = await api(endpoint, { method: "POST", body: JSON.stringify(payload) });
+        localStorage.setItem("token", data.token);
+        localStorage.setItem("user", JSON.stringify(data.user));
+        window.location.href = "/";
+      } catch (err) {
+        const errEl = document.getElementById("authError");
+        errEl.textContent = err.message;
+        errEl.classList.remove("hide");
+      }
+    });
+  </script>
+</body>
+</html>
